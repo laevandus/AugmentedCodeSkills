@@ -1,27 +1,45 @@
 ---
 name: review-ios
-description: Perform a read-only iOS code review with relevant parallel specialists and independently verified findings.
+description: Review iOS changes or pull requests with independent specialists, isolated builds and tests, and verified findings while preserving the original checkout.
 ---
 
 # Augmented Code · iOS review
 
-Read applicable AGENTS.md and CLAUDE.md. Apply the requested scope or default to all uncommitted changes. Inspect both cached and working diffs and read untracked files from git ls-files --others --exclude-standard. Include deletions and count distinct affected paths once per file, including renames once. For explicit ranges use their diff and surrounding source.
+Read applicable AGENTS.md and CLAUDE.md. Keep the reviewed checkout read-only. Never edit, stage, switch revisions or run checks that write there.
 
-Before and after review compare Git status, index entries and content fingerprints of tracked and nonignored untracked files, including symlink targets and missing paths. Use read-only commands with optional Git locks disabled. Never edit, stage or run checks that write into the tree. Report differences or incomplete verification candidly. For empty scope report zero and skip delegation.
+## Establish scope
 
-Select only relevant perspectives based on changed behavior and callers. Launch each independently in parallel via native subagents with the same scope, project rules, read-only constraints and no further delegation. Use installed specialist skills where helpful. If delegated as a leaf or parallel agents are unavailable, cover missing perspectives locally and disclose limitations.
+Before and after review, compare Git status, index entries and content fingerprints of tracked and nonignored untracked files. Include missing paths and symlink targets without following links. Disable optional Git locks. Use NUL-delimited records throughout path handling (`git status --porcelain=v1 -z`, `git ls-files --stage -z`, `git ls-files --others --exclude-standard -z`). Report differences or incomplete verification.
 
-- SwiftUI — trace state ownership, observation and rendering cost across navigation. Check loading, empty and missing states, draft preservation, localization and accessibility.
-- Swift Concurrency — check isolation and Sendable boundaries. Trace task and observation ownership, cancellation and late results overwriting newer state.
-- Persistence — inspect SwiftData, Core Data or GRDB transactions, partial writes and migration from shipped schemas. Check CloudKit compatibility when enabled.
-- Architecture — trace API contracts, package dependencies and maintainability against project guidance.
+1. Honor explicit scope, including a staged-only request, range or PR, even if the checkout has other edits.
+2. Otherwise review all pending changes. Inspect both cached and working diffs and read nonignored untracked files.
+3. On a clean checkout, including detached HEAD, identify the PR matching the revision and use its base. Otherwise use the repository's default branch. Review from the merge base to HEAD (`git diff <base>...HEAD`). If the base or history cannot be established, explain the gap and request the missing reference.
+
+Count each affected file once, including deletions and counting renames once. Only report zero and stop when the resolved scope is empty.
+
+For an associated PR, inspect failing CI checks first. Compare failures with the base where possible. Read relevant review threads and linked PRs. Recheck settled claims against the current code. Distinguish evidence for the reviewed revision and pending edits from stale or unavailable results.
+
+## Divide the review
+
+Use one independent specialist for a focused change, two for a typical PR and three for broad or high-risk changes. Assign distinct flows or files, including their callers and tests. Share the scope, project rules and relevant PR context. Run native reviewers in parallel where possible. Specialists perform static inspection only, with no launches, builds, tests or further delegation. If acting as a leaf or delegation is unavailable, cover missing perspectives locally and disclose the limitation.
+
+Every reviewer checks correctness. Trace reachable failures, retries, duplicate submissions, recovery and data loss. For removed blocks, account for each side effect and where it happens now. Use relevant perspectives as a checklist across assignments. Use installed specialist skills where helpful.
+
+- SwiftUI and UIKit — check state ownership, observation, rendering cost, navigation, lifecycle, interoperability and API availability. Check loading, empty and missing states, draft preservation, localization and accessibility.
+- Swift Concurrency — check isolation and Sendable boundaries, task and observation lifetimes, cancellation and stale results.
+- Persistence — inspect transactions, partial writes, migration from shipped schemas and CloudKit compatibility when enabled.
+- Architecture and contracts — check public API and client source compatibility against the intended release policy. Check package dependencies and project conventions. Verify server assumptions against API docs, generated models and available responses. Flag consequential assumptions that remain unchecked.
 - Testing — check regression assertions, deterministic async synchronization, realistic failures and justification for snapshot changes.
-- Correctness — trace reachable edge cases, duplicate submissions, retries, error recovery and data loss.
-- UIKit — check interoperability, lifecycle and Apple API availability.
 
-Use project testing and architecture guidance as context without nested delegation. Inspect unexpected configuration changes, credentials and machine-specific paths without quoting secrets. Confirm build and test evidence matches the reviewed checkout, revision and pending edits. Report missing or stale evidence as a limitation.
+Inspect unexpected configuration changes, credentials and machine-specific paths without quoting secrets. Request locations, triggers, evidence, impact and proposed fixes.
 
-Request candidate locations, triggers, evidence, impact and proposed fixes. Independently trace each path through callers and tests. Check framework assumptions against applicable SDK declarations or official documentation. Reject unsupported claims regardless of agreement. Merge surviving duplicates by root cause. Assign severity yourself.
+## Verify independently
+
+The coordinator always attempts an isolated build and affected tests when possible. Use a disposable copy outside the checkout matching the exact scope, including relevant untracked files and deletions. Isolate DerivedData and other build outputs. Follow project instructions and prefer Xcode MCP when it can target the copy safely. Only the coordinator may launch apps, including through hosted or UI tests, after notifying the user. Run feasible checks independently, including compile-only checks when a runtime is unavailable. Explain what was skipped and why.
+
+Trace each candidate through callers and tests yourself. Check framework assumptions against SDK declarations or official documentation. For likely blockers, try to reproduce the trigger in the copy or a small standalone probe. Where useful, compare base and proposed behavior under identical conditions or revert just the suspected change in scratch to check causality and whether tests catch it.
+
+Reject unsupported claims regardless of agreement. Merge duplicates by root cause and assign severity yourself. Count defects introduced or materially worsened by the change. Describe the added impact when an older defect becomes more reachable.
 
 ## Report
 
@@ -33,15 +51,16 @@ Scope · affected file count
 Participating specialists · local coverage  
 Must fix 0 · Should fix 0 · Nice to have 0
 
-Group by priority, omitting empty sections. Number each group from 1. Must fix (M) blocks release, Should fix (S) materially improves the change before merge, Nice to have (N) offers optional evidence-backed improvements.
+Group by priority, omitting empty sections. Number each group from 1. Must fix (M) blocks release. Should fix (S) materially improves the change before merge. Give every M and S a concise entry.
 
-### Must fix
+**M1 · Short title** — `path:line`
 
-**M1 · Short title** — `path:line`  
-Evidence — concrete execution path  
-Impact — observable consequence  
-Resolution — targeted correction
+- Evidence — concrete trigger and execution path
+- Impact — observable consequence and how often the trigger occurs when known
+- Resolution — targeted correction
 
-End with candidate, rejected, merged duplicate and verified counts. Verified equals candidates minus rejected and merged duplicates. Give a verdict based on blockers, verification limitations and working-tree comparison. Qualify verdicts when coverage is incomplete.
+Label evidence **Reproduced** for an observed failure on the reviewed change, **Probed** for an isolated experiment or **Source-traced** for static evidence. Identify any blocker that remains unreproduced. Limit Nice to have (N) to five evidence-backed one-liners with ID, location and evidence label.
 
-Keep IDs stable within this report. For a later explicit fix request, resolve IDs against this report, recheck source and handle selected edits separately outside read-only review. Ask for clarification if references are ambiguous.
+Use **Questions** for uncertain intent, including behavior tests explicitly assert unless a defect is established. Put relevant unchanged issues under **Existing issues**. Exclude both from finding counts and blockers.
+
+End with checks and results, verification gaps, working-tree comparison and a verdict qualified by blockers and coverage. Keep IDs stable within this report. For a later explicit fix request, resolve IDs against this report, recheck source and handle selected edits separately outside read-only review. Ask for clarification if references are ambiguous.

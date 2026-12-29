@@ -4,7 +4,9 @@
 
 [orchestrate](skills/orchestrate/SKILL.md) delegates planning, implementation and whole-change review. The coordinator reuses your current linked worktree or creates a sibling worktree at detached HEAD from the main checkout. It runs final checks and leaves the worktree and unstaged edits for you to review.
 
-[review-ios](skills/review-ios/SKILL.md) reviews staged, unstaged and untracked changes by default. It checks specialist suggestions against the code before reporting them. Request fixes separately by ID, for example “Fix M1 and S2”.
+[review-ios](skills/review-ios/SKILL.md) reviews the requested scope or defaults to staged, unstaged and untracked changes. On a clean checkout it reviews the branch against the PR base or default branch from their merge base.
+
+The coordinator assigns one to three specialists, checks their findings independently and attempts an isolated build and affected tests when possible. The original checkout stays read-only. Request fixes separately by ID, for example “Fix M1 and S2”.
 
 ## Install
 
@@ -34,7 +36,7 @@ Both workflows use native delegation where available and disclose local fallback
 
 **Augmented Code · iOS review**
 
-All uncommitted changes · 2 files · Persistence, Correctness
+All uncommitted changes · 2 files · Persistence specialist · Coordinator verified error recovery
 
 Must fix 1 · Should fix 0 · Nice to have 0
 
@@ -42,8 +44,10 @@ Must fix 1 · Should fix 0 · Nice to have 0
 
 **M1 · Failed save discards draft** — `Editor.swift:42`
 
-The catch block clears the draft after a failed save. Users lose their edits on disk errors. Clear only after success and allow retry.
+- Evidence — **Reproduced**. The failed-save test forces a disk error and the catch block clears the draft.
+- Impact — Users lose their edits whenever a save fails.
+- Resolution — Clear the draft only after success and allow retry.
 
-3 candidates · 1 rejected · 1 merged · 1 verified
+**Verification** Isolated build passed. The failed-save test failed on the change and passed on the base. Other affected tests passed. Device behavior unverified. Working tree unchanged.
 
-**Verdict** Block release pending M1. Static inspection only. Working tree unchanged.
+**Verdict** Block release pending M1.
