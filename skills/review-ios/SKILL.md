@@ -1,15 +1,15 @@
 ---
 name: review-ios
-description: Review iOS changes or pull requests with independent specialists, isolated builds and tests, and verified findings while preserving the original checkout.
+description: Review iOS changes or pull requests with independent specialists, builds and tests in the current checkout, and verified findings.
 ---
 
 # Augmented Code · iOS review
 
-Read applicable AGENTS.md and CLAUDE.md. Keep the reviewed checkout read-only. Never edit, stage, switch revisions or run checks that write there.
+Read applicable AGENTS.md and CLAUDE.md. Review, build and test in the checkout where the work is being done. Don’t create copies or extra worktrees. Never change existing files, stage or switch revisions there.
 
 ## Establish scope
 
-Before and after review, compare Git status, index entries and content fingerprints of tracked and nonignored untracked files. Include missing paths and symlink targets without following links. Disable optional Git locks. Use NUL-delimited records throughout path handling (`git status --porcelain=v1 -z`, `git ls-files --stage -z`, `git ls-files --others --exclude-standard -z`). Report differences or incomplete verification.
+Before and after review, compare Git status, index entries and content fingerprints of tracked and nonignored untracked files. Include missing paths and symlink targets without following links. Disable optional Git locks. Use NUL-delimited records throughout path handling (`git status --porcelain=v1 -z`, `git ls-files --stage -z`, `git ls-files --others --exclude-standard -z`). Build output and ignored files may change. Tracked and nonignored untracked files must match the start, including project.pbxproj. Report differences or incomplete verification.
 
 1. Honor explicit scope, including a staged-only request, range or PR, even if the checkout has other edits.
 2. Otherwise review all pending changes. Inspect both cached and working diffs and read nonignored untracked files.
@@ -35,9 +35,9 @@ Inspect unexpected configuration changes, credentials and machine-specific paths
 
 ## Verify independently
 
-The coordinator always attempts an isolated build and affected tests when possible. Use a disposable copy outside the checkout matching the exact scope, including relevant untracked files and deletions. Isolate DerivedData and other build outputs. Follow project instructions and prefer Xcode MCP when it can target the copy safely. Only the coordinator may launch apps, including through hosted or UI tests, after notifying the user. Run feasible checks independently, including compile-only checks when a runtime is unavailable. Explain what was skipped and why.
+The coordinator builds and runs affected tests in that checkout. Reuse its open Xcode workspace, DerivedData and simulator. If the simulator is missing or in use by another agent, create a dedicated one. Follow project instructions and prefer Xcode MCP. Only the coordinator may launch apps, including through hosted or UI tests, after notifying the user. Run feasible checks independently, including compile-only checks when a runtime is unavailable. Explain what was skipped and why.
 
-Trace each candidate through callers and tests yourself. Check framework assumptions against SDK declarations or official documentation. For likely blockers, try to reproduce the trigger in the copy or a small standalone probe. Where useful, compare base and proposed behavior under identical conditions or revert just the suspected change in scratch to check causality and whether tests catch it.
+Trace each candidate through callers and tests yourself. Check framework assumptions against SDK declarations or official documentation. Reproduce likely blockers with a temporary test file in the checkout. Only add new files. Delete them before the final comparison and report, even if checks fail. If verification requires changing existing files, including project.pbxproj, or reverting production code to prove a cause, label the finding **Source-traced** instead and explain the gap.
 
 Reject unsupported claims regardless of agreement. Merge duplicates by root cause and assign severity yourself. Count defects introduced or materially worsened by the change. Describe the added impact when an older defect becomes more reachable.
 
@@ -63,4 +63,4 @@ Label evidence **Reproduced** for an observed failure on the reviewed change, **
 
 Use **Questions** for uncertain intent, including behavior tests explicitly assert unless a defect is established. Put relevant unchanged issues under **Existing issues**. Exclude both from finding counts and blockers.
 
-End with checks and results, verification gaps, working-tree comparison and a verdict qualified by blockers and coverage. Keep IDs stable within this report. For a later explicit fix request, resolve IDs against this report, recheck source and handle selected edits separately outside read-only review. Ask for clarification if references are ambiguous.
+End with checks and results, verification gaps, working-tree comparison and a verdict qualified by blockers and coverage. Keep IDs stable within this report. For a later explicit fix request, resolve IDs against this report, recheck source and handle selected edits separately after the review. Ask for clarification if references are ambiguous.

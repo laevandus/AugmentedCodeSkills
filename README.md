@@ -6,7 +6,7 @@
 
 [review-ios](skills/review-ios/SKILL.md) reviews the requested scope or defaults to staged, unstaged and untracked changes. On a clean checkout it reviews the branch against the PR base or default branch from their merge base.
 
-The coordinator assigns one to three specialists, checks their findings independently and attempts an isolated build and affected tests when possible. The original checkout stays read-only. Request fixes separately by ID, for example “Fix M1 and S2”.
+The coordinator assigns one to three specialists, checks their findings independently and builds and runs affected tests in the current checkout when possible. It reuses the existing Xcode setup and removes temporary tests before reporting. Request fixes separately by ID, for example “Fix M1 and S2”.
 
 ## Install
 
